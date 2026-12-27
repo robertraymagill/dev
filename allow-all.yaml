@@ -1,0 +1,4 @@
+name: projects/project-13791df8-92ea-4765-97a/policies/iam.allowedPolicyMemberDomains
+spec:
+  rules:
+  - allowAll: true

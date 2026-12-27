@@ -1,0 +1,8 @@
+.*
+!.gitignore
+!.gcloudignore
+bkp/
+tabs/
+*.zip
+*.tar.gz
+*.mp4
