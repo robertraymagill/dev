@@ -1,18 +1,7 @@
 {
   "version": "0.2.0",
   "configurations": [
-
-
-
-
-
-
-
-
-
-
-
-    {
+   {
       "name": "Angular: launch in Edge",
       "type": "msedge",
       "request": "launch",
