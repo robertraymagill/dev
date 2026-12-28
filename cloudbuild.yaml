@@ -41,7 +41,8 @@ steps:
       - --allow-unauthenticated
       - --port=8000
       - --max=20
-      - --update-env-vars=CONTACT_UPLOAD_BUCKET=$PROJECT_ID-contact-uploads
+      - --update-env-vars=CONTACT_UPLOAD_BUCKET=$PROJECT_ID-contact-uploads,SMTP_HOST=smtp.gmail.com,SMTP_USERNAME=rob@americantreecareco.com
+      - --update-secrets=SMTP_PASSWORD=smtp-password:latest
 
   - name: gcr.io/google.com/cloudsdktool/google-cloud-cli:slim
     entrypoint: bash
