@@ -32,7 +32,7 @@ $stderr = Join-Path $env:TEMP "$logName.err.log"
 $arguments = @(
     "`"$angularCli`"",
     'serve',
-    '--proxy-config'
+    '--proxy-config',
     'client/proxy.conf.json',
     '--port',
     "$port"
