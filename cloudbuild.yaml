@@ -30,6 +30,7 @@ steps:
       - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPOSITORY}/atc-site:$BUILD_ID
 
   - name: gcr.io/google.com/cloudsdktool/google-cloud-cli:slim
+    entrypoint: gcloud
     args:
       - run
       - deploy
