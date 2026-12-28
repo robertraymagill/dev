@@ -3,28 +3,29 @@
   "tasks": [
     {
       "label": "Start Angular dev server",
-      "type": "shell",
-      "command": "C:\\Program Files\\nodejs\\npm.cmd",
+      "type": "process",
+      "command": "powershell.exe",
       "args": [
-        "start"
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "${workspaceFolder}\\.vscode\\start-angular.ps1"
       ],
       "options": {
-        "cwd": "${workspaceFolder}",
-        "env": {
-          "PATH": "C:\\Program Files\\nodejs;${env:PATH}"
-        }
+        "cwd": "${workspaceFolder}"
       },
       "isBackground": true,
       "problemMatcher": {
         "owner": "angular",
         "pattern": {
-          "regexp": "^.*$",
-          "message": 0
+          "regexp": "^(?!x)x(.*)$",
+          "message": 1
         },
         "background": {
           "activeOnStart": true,
           "beginsPattern": ".*",
-          "endsPattern": "Watch mode enabled"
+          "endsPattern": "Angular dev server already running|Watch mode enabled"
         }
       }
     }
