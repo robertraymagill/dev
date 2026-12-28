@@ -40,6 +40,8 @@ steps:
       - --platform=managed
       - --allow-unauthenticated
       - --port=8000
+      - --max=20
+      - --update-env-vars=CONTACT_UPLOAD_BUCKET=$PROJECT_ID-contact-uploads
 
   - name: gcr.io/google.com/cloudsdktool/google-cloud-cli:slim
     entrypoint: bash
