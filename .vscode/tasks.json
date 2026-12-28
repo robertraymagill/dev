@@ -15,18 +15,9 @@
       "options": {
         "cwd": "${workspaceFolder}"
       },
-      "isBackground": true,
-      "problemMatcher": {
-        "owner": "angular",
-        "pattern": {
-          "regexp": "^(?!x)x(.*)$",
-          "message": 1
-        },
-        "background": {
-          "activeOnStart": true,
-          "beginsPattern": ".*",
-          "endsPattern": "Angular dev server already running|Watch mode enabled"
-        }
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
       }
     }
   ]

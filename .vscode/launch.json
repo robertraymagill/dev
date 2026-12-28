@@ -2,9 +2,10 @@
   "version": "0.2.0",
   "configurations": [
    {
-      "name": "Angular: launch in Edge",
-      "type": "msedge",
+      "name": "Angular: launch in Chrome",
+      "type": "chrome",
       "request": "launch",
+      "runtimeExecutable": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
       "url": "http://localhost:4200",
       "webRoot": "${workspaceFolder}",
       "preLaunchTask": "Start Angular dev server"
@@ -31,7 +32,7 @@
       "name": "Full stack: Angular + FastAPI",
       "configurations": [
         "FastAPI: debug",
-        "Angular: launch in Edge"
+        "Angular: launch in Chrome"
       ],
       "stopAll": true
     }
