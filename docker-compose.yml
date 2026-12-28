@@ -1,0 +1,16 @@
+services:
+  api:
+    build:
+      context: ./api
+    expose:
+      - "8000"
+
+  web:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      API_UPSTREAM: http://api:8000
+      DNS_RESOLVER: 127.0.0.11
+    depends_on:
+      - api
