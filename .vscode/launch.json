@@ -1,0 +1,50 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+
+
+
+
+
+
+
+
+
+
+
+    {
+      "name": "Angular: launch in Edge",
+      "type": "msedge",
+      "request": "launch",
+      "url": "http://localhost:4200",
+      "webRoot": "${workspaceFolder}",
+      "preLaunchTask": "Start Angular dev server"
+    },
+    {
+      "name": "FastAPI: debug",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": [
+        "api.main:app",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8000"
+      ],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": true
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Full stack: Angular + FastAPI",
+      "configurations": [
+        "FastAPI: debug",
+        "Angular: launch in Edge"
+      ],
+      "stopAll": true
+    }
+  ]
+}
