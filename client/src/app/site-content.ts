@@ -7,7 +7,6 @@ export interface SiteContent {
   businessName: string;
   services: string;
   gallery: string;
-  about: string;
   email: string;
   phone: string;
   displayPhone: string;
@@ -19,9 +18,8 @@ export interface SiteContent {
 
 export const DEFAULT_SITE_CONTENT: SiteContent = {
   businessName: 'American Tree Care',
-  services: 'Tree pruning, removals, and plant healthcare.',
+  services: 'Tree pruning, removals, and plant healthcare. ISA Certified Arborist serving Golden, CO and the surrounding area.',
   gallery: 'All my good pictures and videos are too big to share',
-  about: 'ISA Certified Arborist serving Golden, CO and surrounding area.',
   email: 'rob@americantreecareco.com',
   phone: '+13033040036',
   displayPhone: '(303) 304-0036',
@@ -32,6 +30,5 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     { id: 'contact', label: 'Contact' },
     { id: 'services', label: 'Services' },
     { id: 'gallery', label: 'Gallery' },
-    { id: 'about', label: 'About' },
   ],
 };

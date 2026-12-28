@@ -40,7 +40,6 @@ class SiteContent(BaseModel):
     businessName: str
     services: str
     gallery: str
-    about: str
     email: str
     phone: str
     displayPhone: str
@@ -92,9 +91,11 @@ async def limit_contact_request_size(request: Request, call_next):
 
 SITE_CONTENT = SiteContent(
     businessName="American Tree Care",
-    services="Tree pruning, removals, and plant healthcare.",
+    services=(
+        "Tree pruning, removals, and plant healthcare. "
+        "ISA Certified Arborist serving Golden, CO and the surrounding area."
+    ),
     gallery="All my good pictures and videos are too big to share",
-    about="ISA Certified Arborist serving Golden, CO and surrounding area.",
     email="rob@americantreecareco.com",
     phone="+13033040036",
     displayPhone="(303) 304-0036",
@@ -105,7 +106,6 @@ SITE_CONTENT = SiteContent(
         SiteTab(id="contact", label="Contact"),
         SiteTab(id="services", label="Services"),
         SiteTab(id="gallery", label="Gallery"),
-        SiteTab(id="about", label="About"),
     ],
 )
 

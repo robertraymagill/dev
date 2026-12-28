@@ -163,13 +163,25 @@ class ContactSubmissionTests(unittest.TestCase):
             "description": "Please assess a large tree near the house.",
         }
 
-    def test_site_content_starts_with_contact_and_has_no_home_tab(self):
+    def test_site_content_starts_with_contact_and_combines_about_into_services(self):
         response = self.client.get("/api/site")
 
         self.assertEqual(response.status_code, 200)
-        tabs = response.json()["tabs"]
-        self.assertEqual(tabs[0], {"id": "contact", "label": "Contact"})
-        self.assertNotIn("home", [tab["id"] for tab in tabs])
+        content = response.json()
+        self.assertEqual(
+            content["tabs"],
+            [
+                {"id": "contact", "label": "Contact"},
+                {"id": "services", "label": "Services"},
+                {"id": "gallery", "label": "Gallery"},
+            ],
+        )
+        self.assertEqual(
+            content["services"],
+            "Tree pruning, removals, and plant healthcare. "
+            "ISA Certified Arborist serving Golden, CO and the surrounding area.",
+        )
+        self.assertNotIn("about", content)
 
     @staticmethod
     def make_jpeg(size=(3200, 2400), quality=70):

@@ -51,13 +51,11 @@ const contactFieldOrder: ContactField[] = [
       >
         <p *ngIf="activeTab === 'services'">{{ site.services }}</p>
         <p *ngIf="activeTab === 'gallery'">{{ site.gallery }}</p>
-        <p *ngIf="activeTab === 'about'">{{ site.about }}</p>
         <div *ngIf="activeTab === 'contact'" class="contact-page">
         <section class="contact-card" aria-labelledby="contact-title">
           <div class="contact-heading">
             <span class="contact-eyebrow">Let's talk about your trees</span>
-            <h2 id="contact-title">Request an estimate</h2>
-            <p>Tell us how we can help.</p>
+            <h2 id="contact-title">Request a free arborist inspection</h2>
           </div>
 
           <form
@@ -154,7 +152,7 @@ const contactFieldOrder: ContactField[] = [
                 name="description"
                 rows="3"
                 maxlength="2000"
-                placeholder="How can we help?"
+                placeholder="Describe the work you need done, or any questions you have."
                 required
                 [attr.aria-describedby]="fieldErrors['description'] ? 'description-error' : null"
                 [attr.aria-invalid]="fieldErrors['description'] ? 'true' : null"
