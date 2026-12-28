@@ -6,3 +6,10 @@ tabs/
 *.zip
 *.tar.gz
 *.mp4
+node_modules/
+dist/
+.angular/
+out-tsc/
+.venv/
+__pycache__/
+*.py[cod]
