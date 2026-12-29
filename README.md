@@ -35,6 +35,8 @@ gcloud builds submit --config cloudbuild.yaml
 The build publishes the API and Angular images, deploys the API service, then
 deploys the frontend with its `/api` proxy pointed at that service. The default
 region and service names are in `cloudbuild.yaml`.
+See [DEPLOYMENT.md](./DEPLOYMENT.md) for the full repeatable deployment and
+verification process.
 
 ## Contact form storage and protection
 
