@@ -178,8 +178,13 @@ class ContactSubmissionTests(unittest.TestCase):
         )
         self.assertEqual(
             content["services"],
-            "Tree pruning, removals, and plant healthcare. "
-            "ISA Certified Arborist serving Golden, CO and the surrounding area.",
+            "We focus on tree pruning, removals, and plant healthcare. "
+            "Our approach is holistic because tree health depends on the health of the surrounding soil and plants. "
+            "We offer a full range of services to maintain and improve the health and beauty of your trees and property. "
+            "We provide full inspections to identify potential hazards and recommend the best course of action during any free estimation visit. "
+            "We prefer the actions that prevent problems and promote long-term tree health before problems arise. "
+            "We will be there in an emergency. "
+            "We are a licensed and insured ISA Certified Arborist service promoting beauty in Golden, CO and the surrounding area.",
         )
         self.assertNotIn("about", content)
 
