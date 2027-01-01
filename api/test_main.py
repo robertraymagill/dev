@@ -214,7 +214,11 @@ class ContactSubmissionTests(unittest.TestCase):
                 "woodland-property.png",
             ):
                 (gallery_directory / filename).touch()
-            with patch("api.main.GALLERY_DIRECTORY", gallery_directory):
+            with (
+                patch("api.main.GALLERY_DIRECTORY", gallery_directory),
+                patch("api.main.SERVICES_CONTENT_FILE", gallery_directory / "services.json"),
+                patch("api.main.get_gallery_bucket", return_value=None),
+            ):
                 response = self.client.get("/api/site")
 
         self.assertEqual(response.status_code, 200)
