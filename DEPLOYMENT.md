@@ -32,7 +32,9 @@ services. Run commands from the repository root.
 4. Grant the Cloud Build service account `roles/artifactregistry.writer`,
    `roles/run.admin`, and `roles/iam.serviceAccountUser`. For the contact form,
    also complete the Firestore, private bucket, API service-account, and SMTP
-   Secret Manager setup in the [README](./README.md#contact-form-storage-and-protection).
+Secret Manager setup in the [README](./README.md#contact-form-storage-and-protection).
+Before deploying gallery changes, complete the private gallery-bucket,
+storage IAM, and Google OAuth setup in [GALLERY.md](./GALLERY.md#cloud-run-setup).
 
 ## Each deployment
 
@@ -48,13 +50,16 @@ services. Run commands from the repository root.
 
    ```powershell
    $project = gcloud config get-value project
-   gcloud builds submit --config cloudbuild.yaml --project $project
+   $clientId = Read-Host "Google OAuth Web client ID"
+   gcloud builds submit --config cloudbuild.yaml --substitutions="_GOOGLE_CLIENT_ID=$clientId" --project $project
    ```
 
    Cloud Build builds and pushes both images, deploys the API service
    (`atc-api`), reads its URL, and deploys the website (`atc-site`) with its
-   `/api` proxy configured to use that API. The region, image repository, and
-   service names are defined in `cloudbuild.yaml`.
+   `/api` proxy configured to use that API. It also syncs the repository's
+   gallery photos and metadata to the private gallery bucket. The OAuth Web
+   client ID is required for the admin editor to sign in. The region, image
+   repository, and service names are defined in `cloudbuild.yaml`.
 
 3. Wait for the build to finish successfully. Keep the build ID from its output
    to inspect logs if needed:

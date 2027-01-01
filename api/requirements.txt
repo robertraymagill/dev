@@ -4,4 +4,5 @@ email-validator>=2.2,<3
 google-cloud-firestore>=2.21,<3
 google-cloud-storage>=3,<4
 Pillow>=10.4,<13
+pillow-heif>=0.18,<1
 python-multipart>=0.0.20,<1

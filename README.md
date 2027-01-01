@@ -38,6 +38,11 @@ region and service names are in `cloudbuild.yaml`.
 See [DEPLOYMENT.md](./DEPLOYMENT.md) for the full repeatable deployment and
 verification process.
 
+## Gallery management
+
+For adding gallery photos and their quote/attribution sidecars, see
+[GALLERY.md](./GALLERY.md).
+
 ## Contact form storage and protection
 
 The contact form stores submissions in Firestore and photos in a private Cloud
@@ -116,10 +121,10 @@ Breakpoints in the backend can be set directly in `api/main.py`; frontend
 breakpoints can be set in `client/src`.
 
 To run either side on its own, choose **FastAPI: debug** or **Angular: launch in
-Edge**. The Angular dev server proxies `/api` requests to FastAPI on port 8000.
+Edge**. The Angular dev server proxies `/api` requests to FastAPI on port 8001.
 
 If you prefer separate terminals, run `npm start` and
-`.\.venv\Scripts\python.exe -m uvicorn api.main:app --reload --port 8000`.
+`.\.venv\Scripts\python.exe -m uvicorn api.main:app --env-file .env --reload --port 8001`.
 
 Run the API tests with:
 

@@ -3,10 +3,19 @@ export interface SiteTab {
   label: string;
 }
 
+export interface GalleryItem {
+  image: string | null;
+  alt: string | null;
+  quote: string | null;
+  attribution: string | null;
+  listed?: boolean;
+  order?: number | null;
+}
+
 export interface SiteContent {
   businessName: string;
   services: string;
-  gallery: string;
+  gallery: GalleryItem[];
   email: string;
   phone: string;
   displayPhone: string;
@@ -27,7 +36,44 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     'We will be there in an emergency.',
     'We are a licensed and insured ISA Certified Arborist service promoting beauty in Golden, CO and the surrounding area.',
   ].join(' '),
-  gallery: 'Rob is a very good climber. It was amazing to watch how he pruned my apple tree lowering every limb on ropes.  --- Raul Hernandez',
+  gallery: [
+    {
+      image: null,
+      alt: null,
+      quote: 'Rob is a very good climber. It was amazing to watch how he pruned my apple tree lowering every limb on ropes.',
+      attribution: 'Raul Hernandez',
+    },
+    {
+      image: 'images/gallery/woodland-property.png',
+      alt: 'Sunlight filtering through pine trees in a rocky forest clearing.',
+      quote: null,
+      attribution: null,
+    },
+    {
+      image: 'images/gallery/arborist-canopy.png',
+      alt: 'An arborist climbing and working among the branches of a mature tree.',
+      quote: null,
+      attribution: null,
+    },
+    {
+      image: 'images/gallery/spruce-pruning.png',
+      alt: 'Two mature spruce trees beside a home while an arborist prunes them.',
+      quote: null,
+      attribution: null,
+    },
+    {
+      image: 'images/gallery/garden-visit.png',
+      alt: 'A man standing beside a smiling stone sculpture outside a home, with a mature tree in the background.',
+      quote: null,
+      attribution: null,
+    },
+    {
+      image: 'images/gallery/arborist-rope-work.png',
+      alt: 'An arborist climbing a conifer beside overhead utility lines.',
+      quote: null,
+      attribution: null,
+    },
+  ],
   email: 'rob@americantreecareco.com',
   phone: '+13033040036',
   displayPhone: '(303) 304-0036',

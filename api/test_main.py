@@ -1,7 +1,11 @@
 import os
+import json
+import tempfile
 import unittest
 from io import BytesIO
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 from fastapi.testclient import TestClient
@@ -163,8 +167,55 @@ class ContactSubmissionTests(unittest.TestCase):
             "description": "Please assess a large tree near the house.",
         }
 
+    @staticmethod
+    def png_bytes(color):
+        image_bytes = BytesIO()
+        Image.new("RGB", (2, 2), color=color).save(image_bytes, format="PNG")
+        return image_bytes.getvalue()
+
+    @staticmethod
+    def bmp_bytes(size=(2000, 1000)):
+        image_bytes = BytesIO()
+        Image.new("RGB", size, color="blue").save(image_bytes, format="BMP")
+        return image_bytes.getvalue()
+
+    @staticmethod
+    @contextmanager
+    def google_admin_client():
+        with patch.dict(
+            os.environ,
+            {
+                "GOOGLE_CLIENT_ID": "test-client-id",
+                "GALLERY_ADMIN_EMAIL": "rob@americantreecareco.com",
+                "GALLERY_BUCKET": "",
+            },
+        ), patch(
+            "api.main.google_id_token.verify_oauth2_token",
+            return_value={"email": "rob@americantreecareco.com", "email_verified": True},
+        ):
+            client = TestClient(
+                app,
+                client=("127.0.0.1", 50000),
+                headers={"Authorization": "Bearer test-token"},
+            )
+            try:
+                yield client
+            finally:
+                client.close()
+
     def test_site_content_starts_with_contact_and_combines_about_into_services(self):
-        response = self.client.get("/api/site")
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            gallery_directory = Path(temporary_directory)
+            for filename in (
+                "arborist-canopy.png",
+                "arborist-rope-work.png",
+                "garden-visit.png",
+                "spruce-pruning.png",
+                "woodland-property.png",
+            ):
+                (gallery_directory / filename).touch()
+            with patch("api.main.GALLERY_DIRECTORY", gallery_directory):
+                response = self.client.get("/api/site")
 
         self.assertEqual(response.status_code, 200)
         content = response.json()
@@ -186,7 +237,381 @@ class ContactSubmissionTests(unittest.TestCase):
             "We will be there in an emergency. "
             "We are a licensed and insured ISA Certified Arborist service promoting beauty in Golden, CO and the surrounding area.",
         )
+        self.assertEqual(len(content["gallery"]), 6)
+        self.assertEqual(
+            content["gallery"][0]["quote"],
+            "Rob is a very good climber. It was amazing to watch how he pruned my apple tree lowering every limb on ropes.",
+        )
+        self.assertEqual(content["gallery"][0]["attribution"], "Raul Hernandez")
+        self.assertIsNone(content["gallery"][0]["image"])
+        self.assertEqual(
+            [item["image"] for item in content["gallery"][1:]],
+            [
+                "/api/gallery/image/arborist-canopy.png",
+                "/api/gallery/image/arborist-rope-work.png",
+                "/api/gallery/image/garden-visit.png",
+                "/api/gallery/image/spruce-pruning.png",
+                "/api/gallery/image/woodland-property.png",
+            ],
+        )
         self.assertNotIn("about", content)
+
+    def test_google_admin_can_save_services_text_locally_for_public_site(self):
+        services_text = "Tree pruning and plant care.\nEmergency tree services."
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            services_file = Path(temporary_directory) / "services.json"
+            with self.google_admin_client() as client, patch(
+                "api.main.SERVICES_CONTENT_FILE",
+                services_file,
+            ):
+                config = client.get("/api/admin/config")
+                saved = client.put(
+                    "/api/admin/services",
+                    json={"services": services_text},
+                )
+                public_site = client.get("/api/site")
+
+        self.assertEqual(config.json(), {"clientId": "test-client-id"})
+        self.assertEqual(saved.status_code, 200)
+        self.assertEqual(saved.json()["services"], services_text)
+        self.assertEqual(public_site.json()["services"], services_text)
+
+    def test_site_content_loads_sidecar_quote_and_attribution_for_each_image(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            gallery_directory = Path(temporary_directory)
+            image_path = gallery_directory / "sample-tree.jpg"
+            image_path.touch()
+            (gallery_directory / "sample-tree.json").write_text(
+                json.dumps(
+                    {
+                        "alt": "A pruned tree.",
+                        "quote": "The tree looks wonderful.",
+                        "attribution": "A satisfied customer",
+                    }
+                ),
+                encoding="utf-8",
+            )
+            with patch("api.main.GALLERY_DIRECTORY", gallery_directory):
+                response = self.client.get("/api/site")
+
+        self.assertEqual(response.status_code, 200)
+        item = next(
+            item
+            for item in response.json()["gallery"]
+            if item["image"] == "/api/gallery/image/sample-tree.jpg"
+        )
+        self.assertEqual(item["alt"], "A pruned tree.")
+        self.assertEqual(item["quote"], "The tree looks wonderful.")
+        self.assertEqual(item["attribution"], "A satisfied customer")
+
+    def test_gallery_photo_route_serves_only_gallery_images(self):
+        response = self.client.get("/api/gallery/image/woodland-property.png")
+        traversal_response = self.client.get("/api/gallery/image/..%5Cmain.py")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers["content-type"], "image/png")
+        self.assertTrue(response.content)
+        self.assertEqual(traversal_response.status_code, 404)
+
+    def test_gallery_photo_route_returns_webp_media_type(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            gallery_directory = Path(temporary_directory)
+            (gallery_directory / "sample-tree.webp").write_bytes(b"RIFFtestWEBP")
+            with patch.dict(os.environ, {"GALLERY_BUCKET": ""}), patch(
+                "api.main.GALLERY_DIRECTORY",
+                gallery_directory,
+            ):
+                response = self.client.get("/api/gallery/image/sample-tree.webp")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers["content-type"], "image/webp")
+
+    def test_gallery_admin_rejects_a_google_account_outside_the_allowlist(self):
+        with patch.dict(
+            os.environ,
+            {
+                "GOOGLE_CLIENT_ID": "test-client-id",
+                "GALLERY_ADMIN_EMAIL": "rob@americantreecareco.com",
+            },
+        ), patch(
+            "api.main.google_id_token.verify_oauth2_token",
+            return_value={"email": "someone-else@example.com", "email_verified": True},
+        ):
+            response = self.client.get(
+                "/api/admin/session",
+                headers={"Authorization": "Bearer test-token"},
+            )
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_gallery_admin_defaults_to_workspace_account(self):
+        with patch.dict(os.environ, {"GOOGLE_CLIENT_ID": "test-client-id"}, clear=True), patch(
+            "api.main.google_id_token.verify_oauth2_token",
+            return_value={"email": "rob@americantreecareco.com", "email_verified": True},
+        ):
+            response = self.client.get(
+                "/api/admin/session",
+                headers={"Authorization": "Bearer test-token"},
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["email"], "rob@americantreecareco.com")
+
+    def test_gallery_admin_session_requires_a_google_token(self):
+        with patch.dict(os.environ, {"GOOGLE_CLIENT_ID": "test-client-id"}):
+            response = self.client.get("/api/admin/session")
+
+        self.assertEqual(response.status_code, 401)
+
+    def test_loopback_admin_does_not_bypass_google_sign_in(self):
+        local_client = TestClient(app, client=("127.0.0.1", 50000))
+        with patch.dict(
+            os.environ,
+            {
+                "GOOGLE_CLIENT_ID": "test-client-id",
+                "GALLERY_LOCAL_ADMIN": "true",
+            },
+        ):
+            response = local_client.get("/api/admin/session")
+
+        self.assertEqual(response.status_code, 401)
+
+    def test_google_admin_can_replace_a_photo_locally(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            gallery_directory = Path(temporary_directory)
+            image_path = gallery_directory / "sample-tree.png"
+            original_image = self.png_bytes("red")
+            replacement_image = self.bmp_bytes()
+            image_path.write_bytes(original_image)
+
+            with self.google_admin_client() as local_client, patch(
+                "api.main.GALLERY_DIRECTORY",
+                gallery_directory,
+            ):
+                config = local_client.get("/api/admin/config")
+                response = local_client.put(
+                    "/api/admin/gallery/sample-tree.png/image",
+                    files={"photo": ("replacement.bmp", replacement_image, "image/bmp")},
+                )
+                saved_path = gallery_directory / "sample-tree.webp"
+                saved_image = saved_path.read_bytes()
+                with Image.open(saved_path) as saved_photo:
+                    saved_dimensions = saved_photo.size
+                old_image_exists = image_path.exists()
+
+        self.assertEqual(config.json(), {"clientId": "test-client-id"})
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(old_image_exists)
+        self.assertEqual(response.json()["image"], "/api/gallery/image/sample-tree.webp")
+        self.assertLessEqual(len(saved_image), 500 * 1024)
+        self.assertLessEqual(max(saved_dimensions), 1600)
+
+    def test_google_admin_can_upload_and_resize_any_supported_image_locally(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            gallery_directory = Path(temporary_directory)
+
+            with self.google_admin_client() as local_client, patch(
+                "api.main.GALLERY_DIRECTORY",
+                gallery_directory,
+            ):
+                response = local_client.post(
+                    "/api/admin/gallery",
+                    data={"alt": "A sample picture."},
+                    files={"photo": ("sample-picture.bmp", self.bmp_bytes(), "image/bmp")},
+                )
+                saved_path = gallery_directory / "sample-picture.webp"
+                saved_image = saved_path.read_bytes()
+                with Image.open(saved_path) as saved_photo:
+                    saved_dimensions = saved_photo.size
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["image"], "/api/gallery/image/sample-picture.webp")
+        self.assertLessEqual(len(saved_image), 500 * 1024)
+        self.assertLessEqual(max(saved_dimensions), 1600)
+
+    def test_google_admin_can_attach_photo_to_existing_quote_locally(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            gallery_directory = Path(temporary_directory)
+
+            with self.google_admin_client() as local_client, patch(
+                "api.main.GALLERY_DIRECTORY",
+                gallery_directory,
+            ):
+                upload = local_client.post(
+                    "/api/admin/gallery",
+                    data={
+                        "existing_item": "raul-hernandez",
+                        "quote": "The original quote.",
+                        "attribution": "Raul Hernandez",
+                    },
+                    files={"photo": ("raul.png", self.png_bytes("green"), "image/png")},
+                )
+                site = local_client.get("/api/site")
+
+        self.assertEqual(upload.status_code, 200)
+        self.assertEqual(len(site.json()["gallery"]), 1)
+        self.assertEqual(site.json()["gallery"][0]["quote"], "The original quote.")
+        self.assertEqual(
+            site.json()["gallery"][0]["image"],
+            "/api/gallery/image/raul-hernandez.webp",
+        )
+
+    def test_unlisting_a_photo_keeps_its_files_and_allows_relisting(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            gallery_directory = Path(temporary_directory)
+            image_path = gallery_directory / "sample-tree.png"
+            sidecar_path = gallery_directory / "sample-tree.json"
+            image_path.write_bytes(self.png_bytes("yellow"))
+            sidecar_path.write_text(
+                json.dumps(
+                    {
+                        "alt": "A sample tree.",
+                        "quote": "A sample quote.",
+                        "attribution": "Customer",
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            with self.google_admin_client() as local_client, patch(
+                "api.main.GALLERY_DIRECTORY",
+                gallery_directory,
+            ):
+                removed = local_client.delete("/api/admin/gallery/sample-tree.png")
+                retained_image = image_path.is_file()
+                retained_metadata = json.loads(sidecar_path.read_text(encoding="utf-8"))
+                public_after_remove = local_client.get("/api/site").json()["gallery"]
+                admin_after_remove = local_client.get("/api/admin/gallery").json()
+                restored = local_client.put(
+                    "/api/admin/gallery/sample-tree.png/listing",
+                    json={"listed": True},
+                )
+                public_after_restore = local_client.get("/api/site").json()["gallery"]
+
+        self.assertEqual(removed.status_code, 200)
+        self.assertTrue(retained_image)
+        self.assertFalse(retained_metadata["listed"])
+        self.assertNotIn(
+            "/api/gallery/image/sample-tree.png",
+            [item["image"] for item in public_after_remove],
+        )
+        self.assertTrue(any(item["listed"] is False for item in admin_after_remove))
+        self.assertEqual(restored.status_code, 200)
+        self.assertIn(
+            "/api/gallery/image/sample-tree.png",
+            [item["image"] for item in public_after_restore],
+        )
+        restored_item = next(
+            item
+            for item in public_after_restore
+            if item["image"] == "/api/gallery/image/sample-tree.png"
+        )
+        self.assertEqual(restored_item["quote"], "A sample quote.")
+        self.assertEqual(restored_item["attribution"], "Customer")
+
+    def test_gallery_items_follow_activation_order(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            gallery_directory = Path(temporary_directory)
+            (gallery_directory / ".raul-hernandez-hidden").touch()
+            for filename, order, listed in (
+                ("alpha.png", 2, True),
+                ("beta.png", 1, False),
+            ):
+                (gallery_directory / filename).write_bytes(self.png_bytes("green"))
+                (gallery_directory / f"{Path(filename).stem}.json").write_text(
+                    json.dumps(
+                        {
+                            "alt": filename,
+                            "listed": listed,
+                            "order": order,
+                        }
+                    ),
+                    encoding="utf-8",
+                )
+
+            with self.google_admin_client() as local_client, patch(
+                "api.main.GALLERY_DIRECTORY",
+                gallery_directory,
+            ):
+                activated = local_client.put(
+                    "/api/admin/gallery/beta.png/listing",
+                    json={"listed": True},
+                )
+                public_after_activation = local_client.get("/api/site").json()["gallery"]
+                admin_after_activation = local_client.get("/api/admin/gallery").json()
+                local_client.put(
+                    "/api/admin/gallery/alpha.png/listing",
+                    json={"listed": False},
+                )
+                relisted = local_client.put(
+                    "/api/admin/gallery/alpha.png/listing",
+                    json={"listed": True},
+                )
+                public_after_relisting = local_client.get("/api/site").json()["gallery"]
+                alpha_metadata = json.loads(
+                    (gallery_directory / "alpha.json").read_text(encoding="utf-8")
+                )
+
+        self.assertEqual(activated.status_code, 200)
+        self.assertEqual(relisted.status_code, 200)
+        self.assertEqual(
+            [
+                item["image"]
+                for item in public_after_activation
+                if item["image"] is not None
+            ],
+            ["/api/gallery/image/alpha.png", "/api/gallery/image/beta.png"],
+        )
+        self.assertEqual(
+            [
+                item["image"]
+                for item in admin_after_activation
+                if item["listed"]
+            ][-2:],
+            ["/api/gallery/image/alpha.png", "/api/gallery/image/beta.png"],
+        )
+        self.assertEqual(
+            [
+                item["image"]
+                for item in public_after_relisting
+                if item["image"] is not None
+            ],
+            ["/api/gallery/image/beta.png", "/api/gallery/image/alpha.png"],
+        )
+        self.assertEqual(alpha_metadata["order"], 4)
+
+    def test_permanently_deleting_a_photo_removes_its_image_and_sidecar(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            gallery_directory = Path(temporary_directory)
+            image_path = gallery_directory / "sample-tree.png"
+            sidecar_path = gallery_directory / "sample-tree.json"
+            image_path.write_bytes(self.png_bytes("green"))
+            sidecar_path.write_text(
+                json.dumps({"alt": "A sample tree.", "quote": "A sample blurb."}),
+                encoding="utf-8",
+            )
+
+            with self.google_admin_client() as local_client, patch(
+                "api.main.GALLERY_DIRECTORY",
+                gallery_directory,
+            ):
+                response = local_client.delete(
+                    "/api/admin/gallery/sample-tree.png/permanent"
+                )
+                admin_gallery = local_client.get("/api/admin/gallery").json()
+                public_gallery = local_client.get("/api/site").json()["gallery"]
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(image_path.exists())
+        self.assertFalse(sidecar_path.exists())
+        self.assertNotIn(
+            "/api/gallery/image/sample-tree.png",
+            [item["image"] for item in admin_gallery],
+        )
+        self.assertNotIn(
+            "/api/gallery/image/sample-tree.png",
+            [item["image"] for item in public_gallery],
+        )
 
     @staticmethod
     def make_jpeg(size=(3200, 2400), quality=70):

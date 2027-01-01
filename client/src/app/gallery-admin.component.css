@@ -1,0 +1,286 @@
+.gallery-admin-backdrop {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0.75rem;
+  background: rgb(16 28 21 / 65%);
+}
+
+.gallery-admin-dialog {
+  width: min(100%, 1180px);
+  max-height: min(96vh, 1100px);
+  overflow: auto;
+  padding: 1.25rem;
+  color: #26352c;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 20px 60px rgb(0 0 0 / 30%);
+}
+
+.gallery-admin-header,
+.gallery-admin-account {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.gallery-admin-header {
+  position: sticky;
+  z-index: 2;
+  top: -1.25rem;
+  margin: -1.25rem -1.25rem 0;
+  padding: 1rem 1.25rem;
+  background: #fff;
+  border-bottom: 1px solid #e6ebe7;
+}
+
+.gallery-admin-header h2,
+.gallery-upload-form h3,
+.gallery-admin-section h3 {
+  margin: 0;
+}
+
+.gallery-admin-close,
+.gallery-admin-button {
+  min-height: 40px;
+  padding: 0.5rem 0.9rem;
+  color: #194b35;
+  font: inherit;
+  font-weight: 600;
+  background: #fff;
+  border: 1px solid #cbd7ce;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.gallery-admin-close:focus-visible,
+.gallery-admin-button:focus-visible,
+.gallery-admin-dialog input:focus-visible,
+.gallery-admin-dialog textarea:focus-visible {
+  outline: 3px solid #1a73e8;
+  outline-offset: 2px;
+}
+
+.gallery-admin-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.gallery-admin-delete {
+  color: #8a1c1c;
+  border-color: #dfb4b4;
+}
+
+.gallery-admin-delete:hover:not(:disabled) {
+  background: #fff3f3;
+}
+
+.gallery-admin-content {
+  display: grid;
+  gap: 1.1rem;
+}
+
+.gallery-admin-section {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.gallery-admin-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+  text-align: left;
+}
+
+.gallery-upload-form {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: end;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: #f7faf8;
+  border: 1px solid #e0e8e2;
+  border-radius: 14px;
+}
+
+.services-admin-form {
+  grid-template-columns: 1fr;
+}
+
+.gallery-upload-form h3 {
+  grid-column: 1 / -1;
+}
+
+.gallery-upload-preview {
+  grid-column: 1 / -1;
+  grid-template-columns: 1fr 1.2fr;
+}
+
+.gallery-upload-form label,
+.gallery-admin-item label {
+  display: grid;
+  min-width: 0;
+  gap: 0.3rem;
+  color: #39483e;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.gallery-admin-item-unlisted {
+  border-style: dashed;
+  background: #f7f8f7;
+}
+
+.gallery-admin-item {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #e6ebe7;
+  border-radius: 14px;
+  box-shadow: 0 8px 24px -18px rgb(20 49 37 / 40%);
+}
+
+.gallery-admin-photo {
+  overflow: hidden;
+  background: #edf2ee;
+}
+
+.gallery-admin-item img,
+.gallery-admin-photo .gallery-photo-placeholder {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background: #edf2ee;
+}
+
+.gallery-admin-photo .gallery-photo-placeholder {
+  display: grid;
+  place-items: center;
+  color: #53675b;
+}
+
+.gallery-admin-dialog input:not([type="file"]),
+.gallery-admin-dialog textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0.35rem 0.45rem;
+  color: #26352c;
+  font: inherit;
+  font-weight: 400;
+  background: #fff;
+  border: 1px solid #cbd7ce;
+  border-radius: 7px;
+}
+
+.gallery-admin-dialog textarea {
+  min-height: 72px;
+  resize: vertical;
+}
+
+.gallery-admin-card-copy {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.85rem 1rem 0.55rem;
+}
+
+.gallery-admin-item blockquote,
+.gallery-admin-item p {
+  margin: 0;
+}
+
+.gallery-admin-card-actions {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.55rem 1rem 1rem;
+}
+
+.gallery-admin-button {
+  min-height: 36px;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.88rem;
+}
+
+.gallery-admin-tools {
+  padding-top: 0.4rem;
+  border-top: 1px solid #e6ebe7;
+}
+
+.gallery-admin-tools summary {
+  padding: 0.4rem 0;
+  color: #46564c;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gallery-admin-tools label {
+  margin-top: 0.5rem;
+}
+
+.gallery-admin-tools button {
+  margin-top: 0.55rem;
+}
+
+.gallery-admin-attribution {
+  font-weight: 600;
+  text-align: right;
+}
+
+.gallery-admin-message {
+  color: #365b43;
+}
+
+.gallery-admin-error {
+  color: #8a1c1c;
+}
+
+@media (max-width: 900px) {
+  .gallery-admin-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .gallery-upload-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .gallery-admin-backdrop {
+    padding: 0;
+  }
+
+  .gallery-admin-dialog {
+    width: 100%;
+    max-height: 100vh;
+    padding: 0.85rem;
+    border-radius: 0;
+  }
+
+  .gallery-admin-header {
+    top: -0.85rem;
+    margin: -0.85rem -0.85rem 0;
+    padding: 0.8rem 0.85rem;
+  }
+
+  .gallery-admin-grid,
+  .gallery-upload-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .gallery-upload-preview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .gallery-admin-account {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

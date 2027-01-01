@@ -77,7 +77,8 @@ header img {
 }
 
 .tab-btn:focus-visible,
-a:focus-visible {
+a:focus-visible,
+.gallery-control:focus-visible {
   outline: 3px solid #1a73e8;
   outline-offset: 3px;
 }
@@ -97,19 +98,135 @@ a:focus-visible {
   margin: 0;
 }
 
+.services-copy {
+  white-space: pre-line;
+}
+
+.gallery-carousel {
+  touch-action: pan-y;
+}
+
+.gallery-grid {
+  display: grid;
+  gap: 1.25rem;
+  text-align: left;
+  opacity: 1;
+  transition: opacity 0.35s ease;
+}
+
+.gallery-grid.fading {
+  opacity: 0;
+}
+
+.gallery-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #e6ebe7;
+  border-radius: 14px;
+  box-shadow: 0 8px 24px -18px rgb(20 49 37 / 40%);
+}
+
+.gallery-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background: #edf2ee;
+}
+
+.gallery-photo-placeholder {
+  display: grid;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  place-items: center;
+  color: #53675b;
+  background: #edf2ee;
+  font-size: 0.95rem;
+}
+
+.gallery-card-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 1rem 1.1rem;
+}
+
+.gallery-quote {
+  margin: 0;
+  color: #46564c;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.gallery-attribution {
+  margin: auto 0 0;
+  color: #39483e;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-align: right;
+}
+
+.gallery-card .gallery-placeholder {
+  margin: 0;
+  color: #6b756e;
+  font-size: 0.9rem;
+  font-style: italic;
+}
+
+.gallery-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  margin-top: 1rem;
+}
+
+.gallery-control {
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  background: #8ab4f8;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background-color 0.2s, transform 0.2s;
+}
+
+.gallery-control:hover {
+  background: #4285f4;
+}
+
+.gallery-control.gallery-control-active {
+  background: #1a73e8;
+  transform: scale(1.25);
+}
+
 .tab-panel a {
   color: #1557b0;
 }
 
-.badge {
-  display: inline-block;
+.tagline-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
   margin-bottom: 1.5rem;
+}
+
+.badge {
   padding: 0.75rem 1.25rem;
   color: #137333;
   font-size: 0.85rem;
   font-weight: bold;
-  background-color: #e6f4ea;
+  background: #e6f4ea;
   border-radius: 50px;
+}
+
+.isa-logo {
+  width: 6.65rem;
 }
 
 .badge h2,
@@ -124,11 +241,37 @@ footer p {
 }
 
 footer {
-  padding: 1rem;
-  color: #f1f3f4;
-  font-size: 0.9rem;
-  text-align: center;
-  background-color: #202124;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.75rem;
+  color: #667169;
+  font-size: 0.75rem;
+  background-color: transparent;
+}
+
+.footer-admin-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.gallery-admin-launch {
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  background: transparent;
+  border: 0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.gallery-admin-launch:focus-visible {
+  outline: 2px solid #1a73e8;
+  outline-offset: 3px;
 }
 
 @media (max-width: 600px) {
@@ -170,4 +313,14 @@ footer {
     padding: 1rem 0 0.5rem;
   }
 
+  .isa-logo {
+    width: 5.32rem;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gallery-grid {
+    transition: none;
+  }
 }

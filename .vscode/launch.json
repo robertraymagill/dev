@@ -15,17 +15,25 @@
       "name": "FastAPI: debug",
       "type": "debugpy",
       "request": "launch",
+      "python": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
       "module": "uvicorn",
       "args": [
         "api.main:app",
+        "--env-file",
+        "${workspaceFolder}\\.env",
         "--reload",
         "--host",
         "127.0.0.1",
         "--port",
-        "8000"
+        "8001"
       ],
       "cwd": "${workspaceFolder}",
       "console": "integratedTerminal",
+      "envFile": "${workspaceFolder}\\.env",
+      "env": {
+        "GALLERY_ADMIN_EMAIL": "rob@americantreecareco.com",
+        "GALLERY_BUCKET": ""
+      },
       "subProcess": true,
       "justMyCode": true
     }

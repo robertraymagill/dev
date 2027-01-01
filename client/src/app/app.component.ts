@@ -1,8 +1,9 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, ElementRef, OnInit, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { finalize, TimeoutError, timeout } from 'rxjs';
-import { DEFAULT_SITE_CONTENT, SiteContent } from './site-content';
+import { GalleryAdminComponent } from './gallery-admin.component';
+import { DEFAULT_SITE_CONTENT, GalleryItem, SiteContent } from './site-content';
 
 type ContactField = 'name' | 'phone' | 'email' | 'address' | 'description';
 
@@ -17,7 +18,7 @@ const contactFieldOrder: ContactField[] = [
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, GalleryAdminComponent],
   template: `
     <header>
       <h1>
@@ -49,8 +50,55 @@ const contactFieldOrder: ContactField[] = [
         [id]="'panel-' + activeTab"
         [attr.aria-labelledby]="'tab-' + activeTab"
       >
-        <p *ngIf="activeTab === 'services'">{{ site.services }}</p>
-        <p *ngIf="activeTab === 'gallery'">{{ site.gallery }}</p>
+        <section *ngIf="activeTab === 'services'" class="services-page">
+          <p class="services-copy">{{ site.services }}</p>
+        </section>
+        <div
+          *ngIf="activeTab === 'gallery'"
+          class="gallery-carousel"
+          (touchstart)="onGalleryTouchStart($event)"
+          (touchend)="onGalleryTouchEnd($event)"
+          (touchcancel)="onGalleryTouchCancel()"
+        >
+          <div
+            class="gallery-grid"
+            [class.fading]="galleryFading"
+            [style.grid-template-columns]="'repeat(' + galleryItemsPerView + ', minmax(0, 1fr))'"
+            aria-live="polite"
+          >
+            <article *ngFor="let item of visibleGalleryItems" class="gallery-card">
+              <img
+                *ngIf="item.image; else photoPlaceholder"
+                [src]="item.image"
+                alt=""
+                loading="lazy"
+                decoding="async"
+              >
+              <ng-template #photoPlaceholder>
+                <div class="gallery-photo-placeholder" role="img" aria-label="Photo coming soon">
+                  Photo coming soon
+                </div>
+              </ng-template>
+              <div class="gallery-card-copy">
+                <blockquote *ngIf="item.quote" class="gallery-quote">{{ item.quote }}</blockquote>
+                <p *ngIf="!item.quote" class="gallery-placeholder">Blurb coming soon.</p>
+                <p *ngIf="item.attribution" class="gallery-attribution">— {{ item.attribution }}</p>
+                <p *ngIf="!item.attribution" class="gallery-placeholder">Attribution coming soon.</p>
+              </div>
+            </article>
+          </div>
+          <div *ngIf="galleryPageCount > 1" class="gallery-controls" role="group" aria-label="Gallery pages">
+            <button
+              *ngFor="let pageIndex of galleryPageIndexes; let index = index"
+              type="button"
+              class="gallery-control"
+              [class.gallery-control-active]="galleryPageIndex === pageIndex"
+              [attr.aria-label]="'Show gallery page ' + (index + 1)"
+              [attr.aria-current]="galleryPageIndex === pageIndex ? 'page' : null"
+              (click)="selectGalleryPage(pageIndex)"
+            ></button>
+          </div>
+        </div>
         <div *ngIf="activeTab === 'contact'" class="contact-page">
         <section class="contact-card" aria-labelledby="contact-title">
           <div class="contact-heading">
@@ -224,9 +272,12 @@ const contactFieldOrder: ContactField[] = [
         </div>
       </section>
 
-      <div class="badge">
-        <h2>{{ site.tagline }}</h2>
-        <p>{{ site.taglineDetail }}</p>
+      <div class="tagline-row">
+        <div class="badge">
+          <h2>{{ site.tagline }}</h2>
+          <p>{{ site.taglineDetail }}</p>
+        </div>
+        <img class="isa-logo" src="images/isa-certified-arborist.png" alt="ISA Certified Arborist">
       </div>
 
       <p *ngIf="apiError" class="api-error" role="status">{{ apiError }}</p>
@@ -234,11 +285,39 @@ const contactFieldOrder: ContactField[] = [
 
     <footer>
       <p>&copy; {{ site.copyrightYear }} ATC</p>
+      <nav *ngIf="adminAccessGranted" class="footer-admin-links" aria-label="Administration">
+        <button type="button" class="gallery-admin-launch" (click)="openAdminEditor('services')">
+          Services
+        </button>
+        <span aria-hidden="true">|</span>
+        <button type="button" class="gallery-admin-launch" (click)="openAdminEditor('gallery')">
+          Gallery
+        </button>
+      </nav>
+      <button
+        *ngIf="!adminAccessGranted"
+        type="button"
+        class="gallery-admin-launch"
+        (click)="openAdminEditor('gallery')"
+      >
+        Admin sign in
+      </button>
     </footer>
+
+    <app-gallery-admin
+      *ngIf="adminComponentInitialized"
+      [hidden]="!galleryAdminOpen"
+      [editorMode]="adminEditorMode"
+      [adminToken]="adminAccessToken"
+      (close)="closeGalleryAdmin()"
+      (changed)="markSiteContentChanged()"
+      (accessGranted)="onAdminAccessGranted($event)"
+      (accessRevoked)="onAdminAccessRevoked()"
+    ></app-gallery-admin>
   `,
   styleUrl: './app.component.css',
 })
-export class AppComponent implements OnInit {
+export class AppComponent implements OnInit, OnDestroy {
   @ViewChild('contactNameInput')
   set contactNameInput(input: ElementRef<HTMLInputElement> | undefined) {
     if (input) {
@@ -252,6 +331,19 @@ export class AppComponent implements OnInit {
 
   site: SiteContent = DEFAULT_SITE_CONTENT;
   activeTab = 'contact';
+  galleryItemsPerView = 1;
+  galleryPageIndex = 0;
+  galleryFading = false;
+  galleryAdminOpen = false;
+  adminComponentInitialized = false;
+  adminAccessGranted = false;
+  adminAccessToken = '';
+  adminEditorMode: 'gallery' | 'services' = 'gallery';
+  private galleryContentChanged = false;
+  private readonly activeTabStorageKey = 'atc-active-tab';
+  private readonly galleryAdminStorageKey = 'atc-gallery-admin-open';
+  private readonly adminTokenStorageKey = 'atc-admin-token';
+  private readonly adminEditorModeStorageKey = 'atc-admin-editor-mode';
   apiError = '';
   contactError = '';
   contactSuccess = '';
@@ -259,6 +351,10 @@ export class AppComponent implements OnInit {
   hasAttemptedSubmit = false;
   selectedPhotos: File[] = [];
   fieldErrors: Partial<Record<ContactField, string>> = {};
+  private galleryRotationTimeout: number | null = null;
+  private galleryTransitionTimeout: number | null = null;
+  private galleryTouchStartX: number | null = null;
+  private galleryTouchStartY: number | null = null;
 
   constructor(
     private readonly http: HttpClient,
@@ -266,9 +362,28 @@ export class AppComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    const savedTab = sessionStorage.getItem(this.activeTabStorageKey);
+    if (savedTab && this.site.tabs.some((tab) => tab.id === savedTab)) {
+      this.activeTab = savedTab;
+    }
+    this.galleryAdminOpen = sessionStorage.getItem(this.galleryAdminStorageKey) === 'true';
+    this.adminComponentInitialized = this.galleryAdminOpen;
+    this.adminEditorMode = sessionStorage.getItem(this.adminEditorModeStorageKey) === 'services'
+      ? 'services'
+      : 'gallery';
+    this.adminAccessToken = sessionStorage.getItem(this.adminTokenStorageKey) ?? '';
+    this.updateGalleryItemsPerView();
+    this.refreshSiteContent();
+    this.refreshAdminAccess();
+  }
+
+  refreshSiteContent(): void {
     this.http.get<SiteContent>('/api/site').subscribe({
       next: (content) => {
         this.site = content;
+        this.apiError = '';
+        this.galleryPageIndex = 0;
+        this.scheduleGalleryRotation();
         this.changeDetector.markForCheck();
       },
       error: (error: unknown) => {
@@ -279,8 +394,193 @@ export class AppComponent implements OnInit {
     });
   }
 
+  markSiteContentChanged(): void {
+    this.galleryContentChanged = true;
+  }
+
+  openAdminEditor(mode: 'gallery' | 'services'): void {
+    this.adminEditorMode = mode;
+    this.galleryAdminOpen = true;
+    this.adminComponentInitialized = true;
+    sessionStorage.setItem(this.galleryAdminStorageKey, 'true');
+    sessionStorage.setItem(this.adminEditorModeStorageKey, mode);
+  }
+
+  closeGalleryAdmin(): void {
+    this.galleryAdminOpen = false;
+    sessionStorage.removeItem(this.galleryAdminStorageKey);
+    if (this.galleryContentChanged) {
+      this.galleryContentChanged = false;
+      this.refreshSiteContent();
+    }
+  }
+
+  onAdminAccessGranted(token: string): void {
+    this.adminAccessGranted = true;
+    this.adminAccessToken = token;
+    sessionStorage.setItem(this.adminTokenStorageKey, token);
+  }
+
+  onAdminAccessRevoked(): void {
+    this.adminAccessGranted = false;
+    this.adminAccessToken = '';
+    sessionStorage.removeItem(this.adminTokenStorageKey);
+  }
+
+  private refreshAdminAccess(): void {
+    if (!this.adminAccessToken) {
+      return;
+    }
+    this.http.get<{ email: string }>('/api/admin/session', {
+      headers: { Authorization: `Bearer ${this.adminAccessToken}` },
+    }).subscribe({
+      next: () => {
+        this.adminAccessGranted = true;
+        this.changeDetector.markForCheck();
+      },
+      error: (error: unknown) => {
+        if (
+          error instanceof HttpErrorResponse
+          && (error.status === 401 || error.status === 403)
+        ) {
+          this.onAdminAccessRevoked();
+          return;
+        }
+        console.error('Unable to verify the saved admin session.', error);
+      },
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.stopGalleryRotation();
+  }
+
+  @HostListener('window:resize')
+  onWindowResize(): void {
+    this.updateGalleryItemsPerView();
+  }
+
   selectTab(tabId: string): void {
     this.activeTab = tabId;
+    sessionStorage.setItem(this.activeTabStorageKey, tabId);
+    if (tabId === 'gallery') {
+      this.scheduleGalleryRotation();
+    } else {
+      this.stopGalleryRotation();
+    }
+  }
+
+  get visibleGalleryItems(): GalleryItem[] {
+    const firstItem = this.galleryPageIndex * this.galleryItemsPerView;
+    return this.site.gallery.slice(firstItem, firstItem + this.galleryItemsPerView);
+  }
+
+  get galleryPageCount(): number {
+    return Math.ceil(this.site.gallery.length / this.galleryItemsPerView);
+  }
+
+  get galleryPageIndexes(): number[] {
+    return Array.from({ length: this.galleryPageCount }, (_, index) => index);
+  }
+
+  selectGalleryPage(pageIndex: number): void {
+    if (pageIndex >= 0 && pageIndex < this.galleryPageCount) {
+      this.changeGalleryPage(pageIndex);
+    }
+  }
+
+  onGalleryTouchStart(event: TouchEvent): void {
+    if (this.galleryPageCount < 2) {
+      return;
+    }
+    const touch = event.changedTouches.item(0);
+    if (touch) {
+      this.galleryTouchStartX = touch.clientX;
+      this.galleryTouchStartY = touch.clientY;
+    }
+  }
+
+  onGalleryTouchEnd(event: TouchEvent): void {
+    const startX = this.galleryTouchStartX;
+    const startY = this.galleryTouchStartY;
+    const touch = event.changedTouches.item(0);
+    this.onGalleryTouchCancel();
+    if (startX === null || startY === null || !touch) {
+      return;
+    }
+
+    const deltaX = touch.clientX - startX;
+    const deltaY = touch.clientY - startY;
+    if (Math.abs(deltaX) < 50 || Math.abs(deltaX) <= Math.abs(deltaY)) {
+      return;
+    }
+    this.changeGalleryPage(this.galleryPageIndex + (deltaX < 0 ? 1 : -1));
+  }
+
+  onGalleryTouchCancel(): void {
+    this.galleryTouchStartX = null;
+    this.galleryTouchStartY = null;
+  }
+
+  private updateGalleryItemsPerView(): void {
+    const itemCount = window.innerWidth <= 600 ? 1 : window.innerWidth <= 1000 ? 2 : 3;
+    if (itemCount === this.galleryItemsPerView) {
+      return;
+    }
+    this.galleryItemsPerView = itemCount;
+    this.galleryPageIndex = 0;
+    this.stopGalleryRotation();
+    this.scheduleGalleryRotation();
+  }
+
+  private changeGalleryPage(pageIndex: number): void {
+    if (this.galleryPageCount < 2) {
+      return;
+    }
+    this.clearGalleryRotationTimeout();
+    if (this.galleryTransitionTimeout !== null) {
+      window.clearTimeout(this.galleryTransitionTimeout);
+    }
+    this.galleryFading = true;
+    this.changeDetector.markForCheck();
+    this.galleryTransitionTimeout = window.setTimeout(() => {
+      this.galleryPageIndex = (pageIndex + this.galleryPageCount) % this.galleryPageCount;
+      this.galleryFading = false;
+      this.galleryTransitionTimeout = null;
+      this.changeDetector.markForCheck();
+      this.scheduleGalleryRotation();
+    }, 350);
+  }
+
+  private scheduleGalleryRotation(): void {
+    this.clearGalleryRotationTimeout();
+    if (
+      this.activeTab !== 'gallery'
+      || this.galleryPageCount < 2
+      || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
+    this.galleryRotationTimeout = window.setTimeout(() => {
+      this.galleryRotationTimeout = null;
+      this.changeGalleryPage(this.galleryPageIndex + 1);
+    }, 7000);
+  }
+
+  private stopGalleryRotation(): void {
+    this.clearGalleryRotationTimeout();
+    if (this.galleryTransitionTimeout !== null) {
+      window.clearTimeout(this.galleryTransitionTimeout);
+      this.galleryTransitionTimeout = null;
+    }
+    this.galleryFading = false;
+  }
+
+  private clearGalleryRotationTimeout(): void {
+    if (this.galleryRotationTimeout !== null) {
+      window.clearTimeout(this.galleryRotationTimeout);
+      this.galleryRotationTimeout = null;
+    }
   }
 
   onPhotoSelection(event: Event): void {

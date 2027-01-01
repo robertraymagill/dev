@@ -48,6 +48,16 @@
               "outputHashing": "all"
             },
             "development": {
+              "assets": [
+                {
+                  "glob": "**/*",
+                  "input": "images",
+                  "output": "images",
+                  "ignore": [
+                    "gallery/**"
+                  ]
+                }
+              ],
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true

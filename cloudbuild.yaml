@@ -3,14 +3,17 @@ substitutions:
   _AR_REPOSITORY: containers
   _WEB_SERVICE: atc-site
   _API_SERVICE: atc-api
+  _GOOGLE_CLIENT_ID: ""
 
 steps:
   - name: gcr.io/cloud-builders/docker
     args:
       - build
+      - -f
+      - api/Dockerfile
       - -t
       - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPOSITORY}/atc-api:$BUILD_ID
-      - ./api
+      - .
 
   - name: gcr.io/cloud-builders/docker
     args:
@@ -30,6 +33,13 @@ steps:
       - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPOSITORY}/atc-site:$BUILD_ID
 
   - name: gcr.io/google.com/cloudsdktool/google-cloud-cli:slim
+    entrypoint: bash
+    args:
+      - -ceu
+      - |
+        gcloud storage rsync images/gallery gs://$${PROJECT_ID}-gallery-media --recursive
+
+  - name: gcr.io/google.com/cloudsdktool/google-cloud-cli:slim
     entrypoint: gcloud
     args:
       - run
@@ -41,7 +51,7 @@ steps:
       - --allow-unauthenticated
       - --port=8000
       - --max=20
-      - --update-env-vars=CONTACT_UPLOAD_BUCKET=$PROJECT_ID-contact-uploads,SMTP_HOST=smtp.gmail.com,SMTP_USERNAME=rob@americantreecareco.com
+      - --update-env-vars=CONTACT_UPLOAD_BUCKET=$PROJECT_ID-contact-uploads,GALLERY_BUCKET=$PROJECT_ID-gallery-media,GALLERY_ADMIN_EMAIL=rob@americantreecareco.com,GOOGLE_CLIENT_ID=${_GOOGLE_CLIENT_ID},SMTP_HOST=smtp.gmail.com,SMTP_USERNAME=rob@americantreecareco.com
       - --update-secrets=SMTP_PASSWORD=smtp-password:latest
 
   - name: gcr.io/google.com/cloudsdktool/google-cloud-cli:slim
