@@ -37,7 +37,7 @@ steps:
     args:
       - -ceu
       - |
-        gcloud storage rsync images/gallery gs://$${PROJECT_ID}-gallery-media --recursive
+        gcloud storage rsync images/gallery gs://${PROJECT_ID}-gallery-media --recursive
 
   - name: gcr.io/google.com/cloudsdktool/google-cloud-cli:slim
     entrypoint: gcloud
