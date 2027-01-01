@@ -19,6 +19,7 @@ The API serves `SITE_CONTENT.services` from `api/main.py`. The frontend uses `DE
 ## Check that the update loaded
 
 - Open `http://127.0.0.1:8001/api/health`; it should return `{"status":"ok"}`.
+1
 - Open `http://localhost:4200/api/site`; its `services` value should match your latest copy.
 - In the VS Code browser tab, confirm the red **Site content API is unavailable** message is gone.
 - The navigation should show **Contact**, **Services**, and **Gallery**. **Services** should include the tree-service text and th-certified-arborist service-area text.
